@@ -23,6 +23,32 @@ def _imread_unicode(path: str) -> np.ndarray:
         raise FileNotFoundError(f"无法读取图像: {path}")
     return img
 
+
+def _upscale_if_small(image: np.ndarray,
+                      min_megapixels: float = 10.0) -> np.ndarray:
+    """
+    如果图像像素数低于阈值，用 Lanczos 插值放大。
+
+    Lanczos 是业界标准放大算法：sinc 加权核，保留边缘锐度，
+    远优于像素复制（最邻近插值）的锯齿效果。
+
+    Args:
+        image: 输入图像
+        min_megapixels: 最小目标像素数（百万），默认 10MP
+
+    Returns:
+        放大后的图像（如果不需要放大则返回原图）
+    """
+    h, w = image.shape[:2]
+    current_mp = (h * w) / 1_000_000
+    if current_mp >= min_megapixels:
+        return image
+
+    scale = (min_megapixels / current_mp) ** 0.5
+    new_w = int(w * scale)
+    new_h = int(h * scale)
+    return cv2.resize(image, (new_w, new_h), interpolation=cv2.INTER_LANCZOS4)
+
 from .edge_detector import detect_corners
 from .transformer import four_point_transform, rotate_if_needed
 from .shadow_remover import remove_shadow
@@ -102,6 +128,9 @@ class PaperScanner:
 
         # --- 透视矫正 ---
         warped = four_point_transform(original, corners)
+
+        # --- 上采样（小图放大，Lanczos 插值保清晰度） ---
+        warped = _upscale_if_small(warped, min_megapixels=10)
 
         # --- 自动旋转 ---
         if auto_rotate:

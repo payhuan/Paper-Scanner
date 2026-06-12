@@ -83,7 +83,7 @@ class PaperScanner:
         image: Union[str, np.ndarray],
         mode: str = 'color',
         auto_rotate: bool = False,
-        bw_block_size: int = 10,
+        bw_block_size: int = 0,
         bw_c: int = 2
     ) -> Dict:
         """

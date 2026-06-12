@@ -48,8 +48,8 @@ def main():
                         help="输出路径 (默认: output/原文件名_scanned.jpg)")
     parser.add_argument("--bw", action="store_true",
                         help="黑白模式 (默认彩色)")
-    parser.add_argument("--block-size", type=int, default=10,
-                        help="黑白模式局部阈值窗口 (默认10)")
+    parser.add_argument("--block-size", type=int, default=0,
+                        help="黑白模式阈值窗口，0=自动 (默认0)")
     parser.add_argument("--bw-c", type=int, default=2,
                         help="黑白模式阈值偏移 (默认2)")
     parser.add_argument("--pdf", action="store_true",

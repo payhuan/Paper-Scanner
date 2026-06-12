@@ -129,7 +129,10 @@ class PaperScanner:
         # --- 透视矫正 ---
         warped = four_point_transform(original, corners)
 
-        # --- 上采样（小图放大，Lanczos 插值保清晰度） ---
+        # --- 上采样前先去纸面纹理（防 Lanczos 放大纹理成噪点） ---
+        warped = cv2.bilateralFilter(warped, d=9, sigmaColor=75, sigmaSpace=75)
+
+        # --- 上采样（小图放大，Lanczos 插值） ---
         warped = _upscale_if_small(warped, min_megapixels=10)
 
         # --- 自动旋转 ---

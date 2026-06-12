@@ -1,0 +1,6 @@
+# Paper Scanner - 纸张扫描工具
+opencv-python-headless>=4.8.0
+numpy>=1.24.0
+scikit-image>=0.21.0
+img2pdf>=0.4.4
+Pillow>=10.0.0

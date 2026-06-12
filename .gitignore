@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.claude/
+input/
+output/
+.Python
+env/
+venv/
+*.egg-info/
+dist/
+build/

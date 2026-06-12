@@ -1,0 +1,112 @@
+============================================
+  Paper Scanner -- 纸张扫描工具 使用说明
+============================================
+
+【功能】
+将手机拍摄的纸张照片自动处理为高清扫描件：
+  - 自动检测纸张边缘（颜色分割 + Canny 多阈值 + 线段拟合）
+  - 自动透视矫正 + A4 标准比例还原 (1:√2)
+  - 形态学阴影去除 + 纯白背景
+  - 文字清晰度增强
+  - 彩色 / 黑白两种模式
+  - 支持单张、批量、PDF 导出
+  - 完全本地离线运行
+
+【环境】
+  conda activate paperscan
+  cd E:\文件\scaner
+
+【依赖安装】
+  pip install -r requirements.txt
+
+  依赖清单：
+    opencv-python-headless  (图像处理，不含 Qt，避免 DLL 冲突)
+    numpy                   (数值计算)
+    scikit-image            (可选，高级图像增强)
+    img2pdf                 (PDF 无损导出)
+    Pillow                  (图像 I/O)
+
+【用法】
+
+  1. 单张彩色扫描（默认）
+     python main.py 输入.jpg -o 输出.jpg
+
+  2. 单张黑白扫描
+     python main.py 输入.jpg -o 输出.jpg --bw
+
+  3. 黑白扫描 + 调对比度
+     python main.py 输入.jpg -o 输出.jpg --bw --block-size 8 --bw-c 1
+
+  4. 导出为 PDF
+     python main.py 输入.jpg -o 输出.pdf --pdf
+
+  5. 批量处理（彩色）
+     python main.py 照片目录/ -o 输出目录/ --batch
+
+  6. 批量处理（黑白）
+     python main.py 照片目录/ -o 输出目录/ --batch --bw
+
+  7. 详细输出（显示尺寸、耗时等）
+     python main.py 输入.jpg -o 输出.jpg -v
+
+【参数说明】
+
+  参数              默认值    说明
+  ------------------------------------------------------------------
+  input              (必填)   输入图片路径或目录
+  -o, --output       (必填)   输出路径（文件或目录）
+  --bw               off      黑白扫描模式（默认彩色）
+  --block-size       10       黑白模式局部阈值窗口（奇数），越小对比越强
+  --bw-c             2        黑白模式阈值偏移，越大字越黑
+  --pdf              off      导出为 PDF 格式
+  --batch            off      批量处理模式（输入为目录）
+  --quality          95       JPEG 输出质量 (1-100)
+  -v, --verbose      off      显示详细处理信息
+
+【黑白模式调参指南】
+
+  --block-size 控制局部对比度：
+    值越小 -> 窗口越小 -> 局部对比度越强 -> 文字边缘更锐利
+    值越大 -> 窗口越大 -> 整体更均匀 -> 但可能丢失细节
+    推荐范围: 8 ~ 21（奇数），默认 10(->11)
+
+  --bw-c 控制黑白阈值：
+    值越小 -> 偏白 -> 噪点少但文字可能变淡
+    值越大 -> 偏黑 -> 文字浓重但可能引入噪点
+    推荐范围: 1 ~ 8，默认 2
+
+【输出效果】
+  - 纸张为纯白背景
+  - A4 标准比例 (1 : 1.414)
+  - 文字清晰、自动拉正
+  - 保留原始分辨率
+
+【处理管线】
+  输入照片
+    -> 降采样（超过 4000px 等比缩放）
+    -> 颜色分割（LAB + HSV 找纸张区域）
+    -> Canny 多阈值 + 轮廓评分 + 四边形拟合
+    -> 沿边搜索 + RANSAC 直线拟合精化角点
+    -> 透视变换矫正 (INTER_CUBIC)
+    -> LAB-L 通道形态学阴影去除
+    -> 增强:
+        彩色: CLAHE -> UnsharpMask -> 纯白背景
+        黑白: 双边滤波 -> 自适应阈值 -> 形态学清理
+    -> 输出
+
+【项目结构】
+  scanner/
+    edge_detector.py    边缘检测（颜色分割 + Canny + 直线拟合）
+    transformer.py      透视矫正 + A4 比例强制
+    shadow_remover.py   形态学阴影去除
+    enhancer.py         CLAHE 彩色增强 / 自适应阈值黑白增强
+    exporter.py         JPG + PDF 导出
+    batch.py            批量处理调度
+    processor.py        主编排管线 PaperScanner
+  main.py               CLI 命令行入口
+  requirements.txt      依赖清单
+
+【技术支持】
+  核心算法: Canny 边缘检测 + 颜色分割 + 透视变换
+            形态学阴影去除 + CLAHE / 自适应阈值增强
+  基于: OpenCV + NumPy
